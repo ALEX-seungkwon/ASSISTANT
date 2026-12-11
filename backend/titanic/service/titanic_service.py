@@ -1,5 +1,6 @@
 import csv
 import logging
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -13,6 +14,19 @@ if not logger.handlers:
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 TRAIN_PATH = DATA_DIR / "train.csv"
 TEST_PATH = DATA_DIR / "test.csv"
+
+# 1 유아(0~6세), 2 소년(7~12세), 3 청소년(13~18세), 4 청년(19~34세), 5 중년(35~59세), 6 노년(60세 이상)
+AGE_GROUP_STARTS = [7, 13, 19, 35, 60]
+
+# train.csv 운임의 3분위 경계: 3 저가(8.6625 이하), 2 중가(26 이하), 1 고가(26 초과)
+FARE_TIER_LIMITS = [8.6625, 26]
+
+GENDER_CODES = {"male": 1, "female": 2}
+EMBARKED_CODES = {"S": 1, "C": 2, "Q": 3}
+
+# 1 Mr, 2 Miss, 3 Mrs, 4 Master, 그 외 희귀 호칭은 5
+TITLE_CODES = {"Mr": 1, "Miss": 2, "Mlle": 2, "Ms": 2, "Mrs": 3, "Mme": 3, "Master": 4}
+RARE_TITLE_CODE = 5
 
 
 class TitanicService:
@@ -31,9 +45,31 @@ class TitanicService:
             logger.warning("데이터가 비어 있습니다: %s", path)
         return rows
 
+    @staticmethod
+    def _encode_age(age: str) -> int | None:
+        """나이를 연령대 코드(1~6)로 변환한다. 나이가 비어 있으면 None."""
+        return bisect_right(AGE_GROUP_STARTS, float(age)) + 1 if age else None
+
+    @staticmethod
+    def _encode_fare(fare: str) -> int:
+        """운임을 등급 코드(1 고가 ~ 3 저가)로 변환한다. 운임이 비어 있으면 가장 싼 3."""
+        return 3 - bisect_left(FARE_TIER_LIMITS, float(fare)) if fare else 3
+
+    @staticmethod
+    def _encode_title(name: str) -> int:
+        """'성, 호칭. 이름' 형식에서 호칭을 꺼내 코드(1~5)로 변환한다."""
+        title = name.split(", ", 1)[1].split(".", 1)[0]
+        return TITLE_CODES.get(title, RARE_TITLE_CODE)
+
     def extract_train_data(self) -> dict:
         train_data = self._read_csv(TRAIN_PATH)
         test_data = self._read_csv(TEST_PATH)
+        for row in train_data + test_data:
+            row["Age"] = self._encode_age(row["Age"])
+            row["Fare"] = self._encode_fare(row["Fare"])
+            row["Embarked"] = EMBARKED_CODES[row["Embarked"] or "S"]
+            row["Sex"] = GENDER_CODES[row["Sex"]]
+            row["Title"] = self._encode_title(row["Name"])
 
         training_count = len(train_data)
         test_count = len(test_data)
@@ -57,6 +93,15 @@ class TitanicService:
             "train_survival_rate": train_survival_rate,
             "survival_rate": train_survival_rate,
         }
+
+    def get_train_passengers(self) -> list[dict]:
+        return self.extract_train_data()["train_data"]
+
+    def get_test_passengers(self) -> list[dict]:
+        return self.extract_train_data()["test_data"]
+
+    def get_survivors(self) -> list[dict]:
+        return self.extract_train_data()["train_survivors"]
 
 
 if __name__ == "__main__":

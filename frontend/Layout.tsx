@@ -16,6 +16,7 @@ type LayoutProps = {
   activePage: PageId;
   userQuestions: Message[];
   onTitanic: () => void;
+  onTrainList: () => void;
   onNewChat: () => void;
   onQuickPrompt: (prompt: string) => void;
   onSelectQuestion: (question: string) => void;
@@ -27,6 +28,7 @@ export function Layout({
   activePage,
   userQuestions,
   onTitanic,
+  onTrainList,
   onNewChat,
   onQuickPrompt,
   onSelectQuestion,
@@ -81,7 +83,7 @@ export function Layout({
         }
       `}</style>
 
-      <Navbar activePage={activePage} onTitanic={onTitanic} onNewChat={onNewChat} />
+      <Navbar activePage={activePage} onTitanic={onTitanic} onTrainList={onTrainList} onNewChat={onNewChat} />
 
       <div
         style={{

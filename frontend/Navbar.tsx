@@ -1,10 +1,12 @@
 import { useId } from "react";
+import { List } from "lucide-react";
 
-export type PageId = "chat" | "titanic";
+export type PageId = "chat" | "titanic" | "train";
 
 type NavbarProps = {
   activePage: PageId;
   onTitanic: () => void;
+  onTrainList: () => void;
   onNewChat: () => void;
 };
 
@@ -49,8 +51,9 @@ function TitanicIcon() {
 }
 
 /** 모든 페이지 상단에 고정 표시되는 주 내비게이션 바 */
-export function Navbar({ activePage, onTitanic, onNewChat }: NavbarProps) {
+export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: NavbarProps) {
   const isTitanic = activePage === "titanic";
+  const isTrainList = activePage === "train";
   return (
     <header
       style={{
@@ -74,6 +77,7 @@ export function Navbar({ activePage, onTitanic, onNewChat }: NavbarProps) {
           boxSizing: "border-box",
         }}
       >
+        <div style={{ display: "flex", gap: 8 }}>
         <button
           type="button"
           onClick={onTitanic}
@@ -97,6 +101,30 @@ export function Navbar({ activePage, onTitanic, onNewChat }: NavbarProps) {
           <TitanicIcon />
           <span>타이타닉</span>
         </button>
+
+        <button
+          type="button"
+          onClick={onTrainList}
+          aria-current={isTrainList ? "page" : undefined}
+          title="승객 목록 보기"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            border: isTrainList ? "1px solid #0f172a" : "1px solid #cbd5e1",
+            borderRadius: 8,
+            background: isTrainList ? "#0f172a" : "#ffffff",
+            color: isTrainList ? "#ffffff" : "#0f172a",
+            font: "inherit",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <List size={20} aria-hidden="true" />
+          <span>승객 목록</span>
+        </button>
+        </div>
 
         <button
           type="button"

@@ -1,20 +1,5 @@
 {
     "workbench.iconTheme": "material-icon-theme",
     "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda",
-
-    // 자동완성 일시 중단 (다시 켜려면 아래 블록을 삭제하세요)
-    "editor.quickSuggestions": {
-        "other": "off",
-        "comments": "off",
-        "strings": "off"
-    },
-    "editor.suggestOnTriggerCharacters": false,
-    "editor.acceptSuggestionOnEnter": "off",
-    "editor.parameterHints.enabled": false,
-    "editor.wordBasedSuggestions": "off",
-    "editor.inlineSuggest.enabled": false,
-    "github.copilot.enable": {
-        "*": false
-    }
+    "python-envs.defaultPackageManager": "ms-python.python:conda"
 }

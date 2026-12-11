@@ -6,6 +6,7 @@ import { ChatPage } from "./ChatPage";
 import { Layout } from "./Layout";
 import type { PageId } from "./Navbar";
 import { TitanicPage } from "./TitanicPage";
+import { TrainListPage } from "./TrainListPage";
 
 function App() {
   const [activePage, setActivePage] = useState<PageId>("chat");
@@ -18,6 +19,11 @@ function App() {
 
   function openTitanic() {
     setActivePage("titanic");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openTrainList() {
+    setActivePage("train");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -45,12 +51,15 @@ function App() {
       activePage={activePage}
       userQuestions={userQuestions}
       onTitanic={openTitanic}
+      onTrainList={openTrainList}
       onNewChat={resetSession}
       onQuickPrompt={handleQuickPrompt}
       onSelectQuestion={handleSelectQuestion}
     >
       {activePage === "titanic" ? (
         <TitanicPage onBackToChat={() => setActivePage("chat")} />
+      ) : activePage === "train" ? (
+        <TrainListPage />
       ) : (
         <ChatPage
           sessionKey={sessionKey}
