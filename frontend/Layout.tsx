@@ -1,0 +1,113 @@
+import type { ReactNode } from "react";
+import type { Message } from "./Chat";
+import { Navbar } from "./Navbar";
+import type { PageId } from "./Navbar";
+import { RemoteControl } from "./RemoteControl";
+
+export const PANEL_STYLE = {
+  border: "1px solid #cbd5e1",
+  borderRadius: 12,
+  background: "#ffffff",
+  overflow: "hidden",
+} as const;
+
+type LayoutProps = {
+  children: ReactNode;
+  activePage: PageId;
+  userQuestions: Message[];
+  onTitanic: () => void;
+  onNewChat: () => void;
+  onQuickPrompt: (prompt: string) => void;
+  onSelectQuestion: (question: string) => void;
+};
+
+/** 내비게이션과 리모컨을 모든 페이지에 공통으로 유지하는 레이아웃 */
+export function Layout({
+  children,
+  activePage,
+  userQuestions,
+  onTitanic,
+  onNewChat,
+  onQuickPrompt,
+  onSelectQuestion,
+}: LayoutProps) {
+  return (
+    <div
+      style={{
+        minHeight: "100dvh",
+        display: "flex",
+        flexDirection: "column",
+        background: "#f8fafc",
+        color: "#0f172a",
+        fontFamily: "system-ui, sans-serif",
+        boxSizing: "border-box",
+      }}
+    >
+      <style>{`
+        .layout-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 280px;
+          gap: 16px;
+          align-items: start;
+          flex: 1;
+          min-height: 0;
+        }
+        .remote-sidebar {
+          position: sticky;
+          top: 70px;
+          max-height: calc(100dvh - 86px);
+        }
+        @media (max-width: 768px) {
+          .layout-grid {
+            grid-template-columns: 1fr;
+          }
+          .remote-sidebar {
+            position: static;
+            max-height: none;
+          }
+        }
+        .ai-tool-link {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 7px 8px;
+          border-radius: 8px;
+          text-decoration: none;
+          color: #1e293b;
+          font-size: 0.95rem;
+        }
+        .ai-tool-link:hover {
+          background: #f1f5f9;
+        }
+      `}</style>
+
+      <Navbar activePage={activePage} onTitanic={onTitanic} onNewChat={onNewChat} />
+
+      <div
+        style={{
+          width: "100%",
+          maxWidth: 1120,
+          marginInline: "auto",
+          padding: "0 16px 16px",
+          boxSizing: "border-box",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          minHeight: 0,
+        }}
+      >
+        <div className="layout-grid">
+          <main style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 14 }}>
+            {children}
+          </main>
+
+          <RemoteControl
+            userQuestions={userQuestions}
+            onQuickPrompt={onQuickPrompt}
+            onSelectQuestion={onSelectQuestion}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

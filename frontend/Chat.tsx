@@ -117,6 +117,16 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
           >
             {message.role !== "나" && <strong>{message.role}</strong>}
             <div>{message.text}</div>
+            <button
+              onClick={() => {
+                // Handle answer verification logic here
+              }}
+              style={{
+                padding: "4px 8px",
+              }}
+            >
+              정답 확인
+              </button>
           </article>
         ))}
         {sending && <p style={{ color: "#475569" }}>내비서가 답변을 준비하고 있습니다.</p>}
