@@ -2,3 +2,9 @@ fastapi
 uvicorn
 httpx
 python-dotenv
+scikit-learn
+pandas
+seaborn
+xgboost
+pytest
+openpyxl
