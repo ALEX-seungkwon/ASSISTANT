@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from seoul.controller.seoul_controller import router as seoul_router
 from titanic.controller.titanic_controller import router as titanic_router
 
 app = FastAPI()
@@ -14,6 +15,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(titanic_router)
+app.include_router(seoul_router)
 
 CAPITALS = {
     "한국": "서울",
