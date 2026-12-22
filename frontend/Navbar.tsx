@@ -1,10 +1,20 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { BrainCircuit, FolderUp, House, List, SlidersHorizontal } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /** 구글 콘솔에 등록된 콜백과 쿠키 주소를 맞추기 위해 127.0.0.1이 아닌 localhost를 쓴다. */
-const GOOGLE_LOGIN_URL = "http://localhost:8080/auth/google/login";
+const AUTH_BASE_URL = "http://localhost:8080/auth";
+const GOOGLE_LOGIN_URL = `${AUTH_BASE_URL}/google/login`;
+const AUTH_ME_URL = `${AUTH_BASE_URL}/me`;
+const AUTH_LOGOUT_URL = `${AUTH_BASE_URL}/logout`;
+
+type AuthUser = {
+  sub: string;
+  email: string;
+  name: string;
+  picture: string;
+};
 
 export type PageId =
   | "home"
@@ -78,6 +88,52 @@ export function Navbar({
   onModelTraining,
   onNewChat,
 }: NavbarProps) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadUser() {
+      try {
+        const response = await fetch(AUTH_ME_URL, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          setUser(null);
+          return;
+        }
+        const data: AuthUser = await response.json();
+        setUser(data);
+      } catch {
+        if (!controller.signal.aborted) {
+          setUser(null);
+        }
+      }
+    }
+
+    void loadUser();
+    return () => controller.abort();
+  }, []);
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      const response = await fetch(AUTH_LOGOUT_URL, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (response.ok) {
+        setUser(null);
+      }
+    } catch {
+      // 백엔드 요청 실패 시 임의로 로그아웃 성공 처리하지 않는다.
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   const isHome = activePage === "home";
   const isTitanic = activePage === "titanic";
   const isTrainList = activePage === "train";
@@ -252,22 +308,44 @@ export function Navbar({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <AppLauncher onFeatureWork={onFeatureWork} />
           <ThemeToggle />
-          <button
-            type="button"
-            onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}
-            style={{
-              padding: "8px 16px",
-              border: "1px solid var(--tone-700)",
-              borderRadius: 8,
-              background: "var(--tone-0)",
-              color: "var(--tone-900)",
-              font: "inherit",
-              fontWeight: 500,
-              cursor: "pointer",
-            }}
-          >
-            로그인
-          </button>
+          {user ? (
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => void handleLogout()}
+              title={user.email || user.name || "로그아웃"}
+              style={{
+                padding: "8px 16px",
+                border: "1px solid var(--tone-700)",
+                borderRadius: 8,
+                background: "var(--tone-0)",
+                color: "var(--tone-900)",
+                font: "inherit",
+                fontWeight: 500,
+                cursor: loggingOut ? "wait" : "pointer",
+                opacity: loggingOut ? 0.6 : 1,
+              }}
+            >
+              로그아웃
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}
+              style={{
+                padding: "8px 16px",
+                border: "1px solid var(--tone-700)",
+                borderRadius: 8,
+                background: "var(--tone-0)",
+                color: "var(--tone-900)",
+                font: "inherit",
+                fontWeight: 500,
+                cursor: "pointer",
+              }}
+            >
+              로그인
+            </button>
+          )}
           <button
             type="button"
             onClick={onNewChat}

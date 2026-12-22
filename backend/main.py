@@ -1,41 +1,57 @@
+import importlib
 import os
 from pathlib import Path
-import re
+import sys
 import resend
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-if __package__:
-    from .spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
-    from .spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
-    from .spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_allocation_router
+load_dotenv(dotenv_path=BACKEND_DIR / ".env")
 
-    def require_login(request: Request) -> None:
-        # 패키지 실행에서는 로그인 라우터가 없으므로 메일 발송을 막는다.
-        raise HTTPException(status_code=503, detail="로그인을 확인할 수 없어 메일을 보낼 수 없습니다.")
-else:
-    from backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
-    from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
-    from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_allocation_router
-    from backend.spokes.launcher.feature.controller.feature_controller import router as feature_router
-    from backend.shared.auth.login.controller.login_controller import router as login_router
-    from backend.shared.auth.login.controller.login_controller import me as require_login
+from backend.shared.auth.login.controller.login_controller import me as require_login
+from backend.shared.auth.login.controller.login_controller import router as login_router
+
+
+def _optional_router(module_path: str) -> APIRouter | None:
+    try:
+        module = importlib.import_module(module_path)
+    except ModuleNotFoundError as exc:
+        if exc.name and (module_path == exc.name or module_path.startswith(f"{exc.name}.")):
+            return None
+        raise
+    router = getattr(module, "router", None)
+    return router if isinstance(router, APIRouter) else None
+
 
 app = FastAPI()
-app.include_router(titanic_router)
-app.include_router(seoul_map_router)
-app.include_router(seoul_allocation_router)
-if not __package__:
-    app.include_router(feature_router)
-    app.include_router(login_router)
-FRONTEND_ORIGINS = ["http://127.0.0.1:5173", "http://localhost:5173", "https://alexseungkwon.cloud", "https://www.alexseungkwon.cloud"]
+app.include_router(login_router)
+for _router_module in (
+    "backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router",
+    "backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router",
+    "backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router",
+    "backend.spokes.launcher.feature.controller.feature_controller",
+):
+    _router = _optional_router(_router_module)
+    if _router is not None:
+        app.include_router(_router)
+
+FRONTEND_ORIGINS = [
+    "http://127.0.0.1:5173",
+    "http://localhost:5173",
+    "https://alexseungkwon.cloud",
+    "https://www.alexseungkwon.cloud",
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
+    allow_credentials=True,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
