@@ -57,6 +57,14 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def allow_private_network(request: Request, call_next):
+    response = await call_next(request)
+    if request.headers.get("access-control-request-private-network") == "true":
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
+
+
 resend.api_key = os.getenv("RESEND_API_KEY")
 # 인증한 도메인 주소가 없으면 Resend 테스트 주소로 보낸다(계정 주인에게만 발송 가능).
 RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "onboarding@resend.dev")

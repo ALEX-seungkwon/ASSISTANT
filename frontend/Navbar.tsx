@@ -331,7 +331,11 @@ export function Navbar({
           ) : (
             <button
               type="button"
-              onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}
+              onClick={() =>
+                window.location.assign(
+                  `${GOOGLE_LOGIN_URL}?return_to=${encodeURIComponent(window.location.origin)}`,
+                )
+              }
               style={{
                 padding: "8px 16px",
                 border: "1px solid var(--tone-700)",

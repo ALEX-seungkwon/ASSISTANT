@@ -99,8 +99,20 @@ def _allowed_return_origin(url: str | None) -> str | None:
     return origin if origin in allowed else None
 
 
+def _cookie_policy(request: Request, target_origin: str | None) -> tuple[str, bool]:
+    """교차 출처 HTTPS 프론트(alexseungkwon.cloud 등)에서 localhost 백엔드 쿠키를 쓸 수 있게 설정."""
+    is_cross_site_https = (
+        bool(target_origin)
+        and target_origin.startswith("https://")
+        and target_origin != f"{request.url.scheme}://{request.url.netloc}"
+    )
+    if is_cross_site_https:
+        return "none", True
+    return "lax", _is_secure_request(request)
+
+
 @router.get("/google/login")
-def google_login(request: Request) -> RedirectResponse:
+def google_login(request: Request, return_to: str | None = None) -> RedirectResponse:
     client_id, _, redirect_uri = _google_config()
     state = secrets.token_urlsafe(32)
     params = urlencode(
@@ -123,7 +135,7 @@ def google_login(request: Request) -> RedirectResponse:
         samesite="lax",
         secure=secure,
     )
-    return_origin = _allowed_return_origin(request.headers.get("referer"))
+    return_origin = _allowed_return_origin(return_to) or _allowed_return_origin(request.headers.get("referer"))
     if return_origin:
         response.set_cookie(
             key=RETURN_TO_COOKIE,
@@ -189,6 +201,7 @@ def google_callback(
         or os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip()
         or DEFAULT_FRONTEND_URL
     )
+    session_samesite, session_secure = _cookie_policy(request, frontend_url)
     response = RedirectResponse(url=frontend_url, status_code=302)
     response.delete_cookie(STATE_COOKIE)
     response.delete_cookie(RETURN_TO_COOKIE)
@@ -197,8 +210,8 @@ def google_callback(
         value=_sign_payload(session_payload),
         max_age=SESSION_TTL_SECONDS,
         httponly=True,
-        samesite="lax",
-        secure=_is_secure_request(request),
+        samesite=session_samesite,
+        secure=session_secure,
     )
     return response
 
@@ -220,11 +233,12 @@ def me(request: Request) -> dict[str, object]:
 @router.post("/logout")
 def logout(request: Request) -> JSONResponse:
     response = JSONResponse({"ok": True})
+    samesite, secure = _cookie_policy(request, _allowed_return_origin(request.headers.get("origin")))
     response.delete_cookie(
         key=SESSION_COOKIE,
         path="/",
         httponly=True,
-        samesite="lax",
-        secure=_is_secure_request(request),
+        samesite=samesite,
+        secure=secure,
     )
     return response
