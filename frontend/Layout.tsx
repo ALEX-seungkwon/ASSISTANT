@@ -5,9 +5,9 @@ import type { PageId } from "./Navbar";
 import { RemoteControl } from "./RemoteControl";
 
 export const PANEL_STYLE = {
-  border: "1px solid #cbd5e1",
+  border: "1px solid var(--tone-300)",
   borderRadius: 12,
-  background: "#ffffff",
+  background: "var(--tone-0)",
   overflow: "hidden",
 } as const;
 
@@ -15,8 +15,12 @@ type LayoutProps = {
   children: ReactNode;
   activePage: PageId;
   userQuestions: Message[];
+  onHome: () => void;
   onTitanic: () => void;
   onTrainList: () => void;
+  onFeatures: () => void;
+  onFeatureWork: () => void;
+  onModelTraining: () => void;
   onNewChat: () => void;
   onQuickPrompt: (prompt: string) => void;
   onSelectQuestion: (question: string) => void;
@@ -27,8 +31,12 @@ export function Layout({
   children,
   activePage,
   userQuestions,
+  onHome,
   onTitanic,
   onTrainList,
+  onFeatures,
+  onFeatureWork,
+  onModelTraining,
   onNewChat,
   onQuickPrompt,
   onSelectQuestion,
@@ -39,8 +47,8 @@ export function Layout({
         minHeight: "100dvh",
         display: "flex",
         flexDirection: "column",
-        background: "#f8fafc",
-        color: "#0f172a",
+        background: "var(--tone-50)",
+        color: "var(--tone-900)",
         fontFamily: "system-ui, sans-serif",
         boxSizing: "border-box",
       }}
@@ -75,15 +83,24 @@ export function Layout({
           padding: 7px 8px;
           border-radius: 8px;
           text-decoration: none;
-          color: #1e293b;
+          color: var(--tone-800);
           font-size: 0.95rem;
         }
         .ai-tool-link:hover {
-          background: #f1f5f9;
+          background: var(--tone-100);
         }
       `}</style>
 
-      <Navbar activePage={activePage} onTitanic={onTitanic} onTrainList={onTrainList} onNewChat={onNewChat} />
+      <Navbar
+        activePage={activePage}
+        onHome={onHome}
+        onTitanic={onTitanic}
+        onTrainList={onTrainList}
+        onFeatures={onFeatures}
+        onFeatureWork={onFeatureWork}
+        onModelTraining={onModelTraining}
+        onNewChat={onNewChat}
+      />
 
       <div
         style={{

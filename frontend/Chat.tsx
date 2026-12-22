@@ -88,12 +88,12 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
         style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowWrap: "anywhere", padding: 16 }}
       >
         {messages.length === 0 && !sending && (
-          <p style={{ margin: 0, color: "#64748b", lineHeight: 1.6 }}>
+          <p style={{ margin: 0, color: "var(--tone-500)", lineHeight: 1.6 }}>
             아직 대화가 없습니다. 아래 입력창에 질문을 입력하거나 오른쪽 추천 질문을 눌러 시작해 보세요.
           </p>
         )}
         {messages.length > 0 && visibleMessages.length === 0 && (
-          <p style={{ margin: 0, color: "#64748b" }}>
+          <p style={{ margin: 0, color: "var(--tone-500)" }}>
             &ldquo;{searchQuery}&rdquo;에 해당하는 대화 내역이 없습니다.
           </p>
         )}
@@ -109,7 +109,7 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
                 width: "fit-content",
                 maxWidth: "80%",
                 marginLeft: "auto",
-                background: "#edf2f7",
+                background: "var(--tone-150)",
                 borderRadius: 12,
                 padding: "8px 12px",
               }),
@@ -129,7 +129,7 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
               </button>
           </article>
         ))}
-        {sending && <p style={{ color: "#475569" }}>내비서가 답변을 준비하고 있습니다.</p>}
+        {sending && <p style={{ color: "var(--tone-600)" }}>내비서가 답변을 준비하고 있습니다.</p>}
       </section>
       <form
         onSubmit={sendQuestion}
@@ -138,8 +138,8 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
           alignItems: "center",
           gap: 8,
           padding: "12px 16px",
-          borderTop: "1px solid #cbd5e1",
-          background: "#f8fafc",
+          borderTop: "1px solid var(--tone-300)",
+          background: "var(--tone-50)",
         }}
       >
         <label htmlFor="question" style={{ fontWeight: 500 }}>
@@ -155,7 +155,7 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
             flex: 1,
             minWidth: 0,
             padding: "8px 12px",
-            border: "1px solid #cbd5e1",
+            border: "1px solid var(--tone-300)",
             borderRadius: 8,
             font: "inherit",
           }}
@@ -165,10 +165,10 @@ export function Chat({ searchQuery = "", queuedPrompt = null, onMessagesChange }
           type="submit"
           style={{
             padding: "8px 16px",
-            border: "1px solid #334155",
+            border: "1px solid var(--tone-700)",
             borderRadius: 8,
-            background: "#1e293b",
-            color: "#ffffff",
+            background: "var(--tone-800)",
+            color: "var(--tone-0)",
             font: "inherit",
             cursor: sending ? "not-allowed" : "pointer",
             opacity: sending ? 0.65 : 1,

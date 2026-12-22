@@ -1,12 +1,29 @@
 import { useId } from "react";
-import { List } from "lucide-react";
+import { BrainCircuit, FolderUp, House, List, SlidersHorizontal } from "lucide-react";
+import { AppLauncher } from "@/components/app-launcher";
+import { ThemeToggle } from "@/components/theme-toggle";
 
-export type PageId = "chat" | "titanic" | "train";
+/** 구글 콘솔에 등록된 콜백과 쿠키 주소를 맞추기 위해 127.0.0.1이 아닌 localhost를 쓴다. */
+const GOOGLE_LOGIN_URL = "http://localhost:8080/auth/google/login";
+
+export type PageId =
+  | "home"
+  | "chat"
+  | "titanic"
+  | "train"
+  | "features"
+  | "feature-work"
+  | "model-training"
+  | "seoul-cctv";
 
 type NavbarProps = {
   activePage: PageId;
+  onHome: () => void;
   onTitanic: () => void;
   onTrainList: () => void;
+  onFeatures: () => void;
+  onFeatureWork: () => void;
+  onModelTraining: () => void;
   onNewChat: () => void;
 };
 
@@ -51,16 +68,29 @@ function TitanicIcon() {
 }
 
 /** 모든 페이지 상단에 고정 표시되는 주 내비게이션 바 */
-export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: NavbarProps) {
+export function Navbar({
+  activePage,
+  onHome,
+  onTitanic,
+  onTrainList,
+  onFeatures,
+  onFeatureWork,
+  onModelTraining,
+  onNewChat,
+}: NavbarProps) {
+  const isHome = activePage === "home";
   const isTitanic = activePage === "titanic";
   const isTrainList = activePage === "train";
+  const isFeatures = activePage === "features";
+  const isFeatureWork = activePage === "feature-work";
+  const isModelTraining = activePage === "model-training";
   return (
     <header
       style={{
         position: "sticky",
         top: 0,
         zIndex: 20,
-        background: "rgba(248, 250, 252, 0.95)",
+        background: "color-mix(in srgb, var(--tone-50) 95%, transparent)",
         backdropFilter: "blur(6px)",
       }}
     >
@@ -70,6 +100,7 @@ export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: Navbar
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 12,
           maxWidth: 1120,
           marginInline: "auto",
@@ -77,7 +108,30 @@ export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: Navbar
           boxSizing: "border-box",
         }}
       >
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <button
+          type="button"
+          onClick={onHome}
+          aria-current={isHome ? "page" : undefined}
+          title="메인 페이지로 이동"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            border: isHome ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
+            borderRadius: 8,
+            background: isHome ? "var(--tone-900)" : "var(--tone-0)",
+            color: isHome ? "var(--tone-0)" : "var(--tone-900)",
+            font: "inherit",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <House size={18} aria-hidden="true" />
+          <span>홈</span>
+        </button>
+
         <button
           type="button"
           onClick={onTitanic}
@@ -89,10 +143,10 @@ export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: Navbar
             alignItems: "center",
             gap: 8,
             padding: "6px 14px",
-            border: isTitanic ? "1px solid #0f172a" : "1px solid #cbd5e1",
+            border: isTitanic ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
             borderRadius: 8,
-            background: isTitanic ? "#0f172a" : "#ffffff",
-            color: isTitanic ? "#ffffff" : "#0f172a",
+            background: isTitanic ? "var(--tone-900)" : "var(--tone-0)",
+            color: isTitanic ? "var(--tone-0)" : "var(--tone-900)",
             font: "inherit",
             fontWeight: 700,
             cursor: "pointer",
@@ -112,10 +166,10 @@ export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: Navbar
             alignItems: "center",
             gap: 8,
             padding: "6px 14px",
-            border: isTrainList ? "1px solid #0f172a" : "1px solid #cbd5e1",
+            border: isTrainList ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
             borderRadius: 8,
-            background: isTrainList ? "#0f172a" : "#ffffff",
-            color: isTrainList ? "#ffffff" : "#0f172a",
+            background: isTrainList ? "var(--tone-900)" : "var(--tone-0)",
+            color: isTrainList ? "var(--tone-0)" : "var(--tone-900)",
             font: "inherit",
             fontWeight: 700,
             cursor: "pointer",
@@ -124,24 +178,113 @@ export function Navbar({ activePage, onTitanic, onTrainList, onNewChat }: Navbar
           <List size={20} aria-hidden="true" />
           <span>승객 목록</span>
         </button>
-        </div>
 
         <button
           type="button"
-          onClick={onNewChat}
+          onClick={onFeatures}
+          aria-current={isFeatures ? "page" : undefined}
+          title="피처 엔지니어링 보기"
           style={{
-            padding: "8px 16px",
-            border: "1px solid #334155",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            border: isFeatures ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
             borderRadius: 8,
-            background: "#ffffff",
-            color: "#0f172a",
+            background: isFeatures ? "var(--tone-900)" : "var(--tone-0)",
+            color: isFeatures ? "var(--tone-0)" : "var(--tone-900)",
             font: "inherit",
-            fontWeight: 500,
+            fontWeight: 700,
             cursor: "pointer",
           }}
         >
-          새 대화
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          <span>피처 엔지니어링</span>
         </button>
+
+        <button
+          type="button"
+          onClick={onFeatureWork}
+          aria-current={isFeatureWork ? "page" : undefined}
+          title="피처 작업 페이지 열기"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            border: isFeatureWork ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
+            borderRadius: 8,
+            background: isFeatureWork ? "var(--tone-900)" : "var(--tone-0)",
+            color: isFeatureWork ? "var(--tone-0)" : "var(--tone-900)",
+            font: "inherit",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <FolderUp size={18} aria-hidden="true" />
+          <span>피처 작업</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onModelTraining}
+          aria-current={isModelTraining ? "page" : undefined}
+          title="모델 학습 페이지 열기"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "6px 14px",
+            border: isModelTraining ? "1px solid var(--tone-900)" : "1px solid var(--tone-300)",
+            borderRadius: 8,
+            background: isModelTraining ? "var(--tone-900)" : "var(--tone-0)",
+            color: isModelTraining ? "var(--tone-0)" : "var(--tone-900)",
+            font: "inherit",
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
+        >
+          <BrainCircuit size={18} aria-hidden="true" />
+          <span>모델 학습</span>
+        </button>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <AppLauncher onFeatureWork={onFeatureWork} />
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => window.location.assign(GOOGLE_LOGIN_URL)}
+            style={{
+              padding: "8px 16px",
+              border: "1px solid var(--tone-700)",
+              borderRadius: 8,
+              background: "var(--tone-0)",
+              color: "var(--tone-900)",
+              font: "inherit",
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
+          >
+            로그인
+          </button>
+          <button
+            type="button"
+            onClick={onNewChat}
+            style={{
+              padding: "8px 16px",
+              border: "1px solid var(--tone-700)",
+              borderRadius: 8,
+              background: "var(--tone-0)",
+              color: "var(--tone-900)",
+              font: "inherit",
+              fontWeight: 500,
+              cursor: "pointer",
+            }}
+          >
+            새 대화
+          </button>
+        </div>
       </nav>
     </header>
   );

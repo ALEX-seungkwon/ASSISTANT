@@ -25,9 +25,9 @@ export function RemoteControl({
       aria-label="리모컨"
       className="remote-sidebar"
       style={{
-        border: "1px solid #cbd5e1",
+        border: "1px solid var(--tone-300)",
         borderRadius: 12,
-        background: "#ffffff",
+        background: "var(--tone-0)",
         display: "flex",
         flexDirection: "column",
         gap: 16,
@@ -37,8 +37,8 @@ export function RemoteControl({
     >
       <AiTools />
 
-      <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
-        <h2 style={{ margin: "0 0 10px", fontSize: "0.95rem", color: "#334155" }}>추천 질문</h2>
+      <div style={{ borderTop: "1px solid var(--tone-200)", paddingTop: 14 }}>
+        <h2 style={{ margin: "0 0 10px", fontSize: "0.95rem", color: "var(--tone-700)" }}>추천 질문</h2>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {QUICK_PROMPTS.map((prompt) => (
             <button
@@ -48,10 +48,10 @@ export function RemoteControl({
               style={{
                 textAlign: "left",
                 padding: "8px 12px",
-                border: "1px solid #cbd5e1",
+                border: "1px solid var(--tone-300)",
                 borderRadius: 8,
-                background: "#f8fafc",
-                color: "#0f172a",
+                background: "var(--tone-50)",
+                color: "var(--tone-900)",
                 font: "inherit",
                 fontSize: "0.9rem",
                 cursor: "pointer",
@@ -63,12 +63,12 @@ export function RemoteControl({
         </div>
       </div>
 
-      <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
-        <h2 style={{ margin: "0 0 10px", fontSize: "0.95rem", color: "#334155" }}>
+      <div style={{ borderTop: "1px solid var(--tone-200)", paddingTop: 14 }}>
+        <h2 style={{ margin: "0 0 10px", fontSize: "0.95rem", color: "var(--tone-700)" }}>
           질문 기록 ({userQuestions.length})
         </h2>
         {userQuestions.length === 0 ? (
-          <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--tone-500)" }}>
             보낸 질문이 여기에 표시됩니다.
           </p>
         ) : (
@@ -82,7 +82,7 @@ export function RemoteControl({
                     padding: 0,
                     border: "none",
                     background: "transparent",
-                    color: "#1e293b",
+                    color: "var(--tone-800)",
                     textAlign: "left",
                     font: "inherit",
                     cursor: "pointer",

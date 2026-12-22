@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "main.py": {
+      "excludeFiles": "{**/__pycache__/**,**/*.pyc,**/.pytest_cache/**,**/tests/**,**/test_*.py,**/.venv/**,**/venv/**,**/scripts/lesson_charts.py,**/data/output/**,spokes/launcher/feature/data/**,requirements-dev.txt,requirements-1080.txt}"
+    }
+  }
+}

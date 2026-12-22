@@ -123,17 +123,17 @@ export function TitanicPage({ onBackToChat }: TitanicPageProps) {
 
       <section aria-label="타이타닉 지표" style={{ ...PANEL_STYLE, padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: "1.05rem", color: "#1e293b" }}>데이터 현황</h2>
+          <h2 style={{ margin: 0, fontSize: "1.05rem", color: "var(--tone-800)" }}>데이터 현황</h2>
           <button
             type="button"
             onClick={() => setReloadKey((previous) => previous + 1)}
             disabled={loading}
             style={{
               padding: "6px 12px",
-              border: "1px solid #cbd5e1",
+              border: "1px solid var(--tone-300)",
               borderRadius: 8,
-              background: "#f8fafc",
-              color: "#0f172a",
+              background: "var(--tone-50)",
+              color: "var(--tone-900)",
               font: "inherit",
               fontSize: "0.88rem",
               cursor: loading ? "not-allowed" : "pointer",
@@ -161,15 +161,15 @@ export function TitanicPage({ onBackToChat }: TitanicPageProps) {
               key={metric.label}
               style={{
                 padding: 16,
-                border: "1px solid #e2e8f0",
+                border: "1px solid var(--tone-200)",
                 borderRadius: 10,
-                background: "#f8fafc",
+                background: "var(--tone-50)",
               }}
             >
-              <div style={{ fontSize: "0.85rem", color: "#64748b", marginBottom: 6 }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--tone-500)", marginBottom: 6 }}>
                 {metric.label}
               </div>
-              <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "#0f172a" }}>
+              <div style={{ fontSize: "1.4rem", fontWeight: 700, color: "var(--tone-900)" }}>
                 {metric.value}
               </div>
             </div>

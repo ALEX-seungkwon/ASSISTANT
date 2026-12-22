@@ -1,64 +1,74 @@
+import os
+from pathlib import Path
 import re
-
-from fastapi import FastAPI
+import resend
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from seoul.controller.seoul_controller import router as seoul_router
-from titanic.controller.titanic_controller import router as titanic_router
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env")
+
+if __package__:
+    from .spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
+    from .spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
+    from .spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_allocation_router
+
+    def require_login(request: Request) -> None:
+        # 패키지 실행에서는 로그인 라우터가 없으므로 메일 발송을 막는다.
+        raise HTTPException(status_code=503, detail="로그인을 확인할 수 없어 메일을 보낼 수 없습니다.")
+else:
+    from backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
+    from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
+    from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_allocation_router
+    from backend.spokes.launcher.feature.controller.feature_controller import router as feature_router
+    from backend.shared.auth.login.controller.login_controller import router as login_router
+    from backend.shared.auth.login.controller.login_controller import me as require_login
 
 app = FastAPI()
+app.include_router(titanic_router)
+app.include_router(seoul_map_router)
+app.include_router(seoul_allocation_router)
+if not __package__:
+    app.include_router(feature_router)
+    app.include_router(login_router)
+FRONTEND_ORIGINS = ["http://127.0.0.1:5173", "http://localhost:5173", "https://alexseungkwon.cloud", "https://www.alexseungkwon.cloud"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_origins=FRONTEND_ORIGINS,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-app.include_router(titanic_router)
-app.include_router(seoul_router)
-
-CAPITALS = {
-    "한국": "서울",
-    "대한민국": "서울",
-    "미국": "워싱턴 D.C.",
-    "일본": "도쿄",
-    "중국": "베이징",
-}
-
-PLANETS = {
-    "수성": "1번째",
-    "금성": "2번째",
-    "지구": "3번째",
-    "화성": "4번째",
-    "목성": "5번째",
-    "토성": "6번째",
-    "천왕성": "7번째",
-    "해왕성": "8번째",
-    "명왕성": "9번째",
-}
-# '한국 수도는 어디야?'와 같은 짧은 질문 형식만 받습니다.
-CAPITAL_QUESTION = re.compile(
-    r"(대한민국|한국|미국|일본|중국)(?:\s*의)?\s*수도"
-    r"(?:\s*[는가])?\s*(?:어디(?:야|예요|인가요|입니까|인지\s*알려\s*줘)?|"
-    r"뭐(?:야|예요|죠)?|알려\s*줘)?\s*[?!.]*"
-)
-
-# '수성은 어디야?'와 같은 짧은 질문 형식만 받습니다.
-PLANET_QUESTION = re.compile(
-    r"(수성|금성|지구|화성|목성|토성|천왕성|해왕성|명왕성)(?:\s*는|은)?\s*(?:어디(?:야|예요|인가요|입니까|인지\s*알려\s*줘)?|"
-    r"뭐(?:야|예요|죠)?|알려\s*줘)?\s*[?!.]*"
-)
 
 
-class Question(BaseModel):
-    question: str
+resend.api_key = os.getenv("RESEND_API_KEY")
+# 인증한 도메인 주소가 없으면 Resend 테스트 주소로 보낸다(계정 주인에게만 발송 가능).
+RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "onboarding@resend.dev")
 
 
-@app.post("/chat")
-def chat(data: Question):
-    match = PLANET_QUESTION.fullmatch(data.question.strip())
-    if match:
-        country = match.group(1)
-        return {"answer": f"{PLANETS[country]}입니다."}
+class SendEmailRequest(BaseModel):
+    recipient: str = Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
 
-    return {"answer": "해당 정보가 없습니다."}
+
+class SendEmailResult(BaseModel):
+    id: str
+
+
+@app.post("/send-email")
+def send_email(data: SendEmailRequest, request: Request) -> SendEmailResult:
+    # 로그인한 관리자만 보낼 수 있다. 로그인이 없으면 401을 그대로 돌려준다.
+    require_login(request)
+    if not resend.api_key:
+        raise HTTPException(status_code=500, detail="메일 발송 설정(RESEND_API_KEY)이 없습니다.")
+    try:
+        sent = resend.Emails.send({
+            "from": RESEND_FROM_EMAIL,
+            "to": [data.recipient],
+            "subject": data.subject,
+            "text": data.body,
+        })
+    except resend.exceptions.ResendError as error:
+        raise HTTPException(status_code=502, detail=f"메일을 보내지 못했습니다: {error}") from error
+    return SendEmailResult(id=sent["id"])

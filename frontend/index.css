@@ -49,6 +49,20 @@
 }
 
 :root {
+    color-scheme: light;
+    /* 인라인 스타일용 명도 단계: 0은 패널 배경, 900은 본문 글자 */
+    --tone-0: #ffffff;
+    --tone-50: #f8fafc;
+    --tone-100: #f1f5f9;
+    --tone-150: #edf2f7;
+    --tone-200: #e2e8f0;
+    --tone-300: #cbd5e1;
+    --tone-400: #94a3b8;
+    --tone-500: #64748b;
+    --tone-600: #475569;
+    --tone-700: #334155;
+    --tone-800: #1e293b;
+    --tone-900: #0f172a;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -84,6 +98,19 @@
 }
 
 .dark {
+    color-scheme: dark;
+    --tone-0: oklch(0.205 0 0);
+    --tone-50: oklch(0.145 0 0);
+    --tone-100: oklch(0.269 0 0);
+    --tone-150: oklch(0.3 0 0);
+    --tone-200: oklch(0.269 0 0);
+    --tone-300: oklch(0.34 0 0);
+    --tone-400: oklch(0.45 0 0);
+    --tone-500: oklch(0.708 0 0);
+    --tone-600: oklch(0.75 0 0);
+    --tone-700: oklch(0.85 0 0);
+    --tone-800: oklch(0.92 0 0);
+    --tone-900: oklch(0.985 0 0);
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);

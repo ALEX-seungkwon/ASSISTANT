@@ -1,21 +1,32 @@
 import "./index.css";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import AdminPage from "./app/admin/page";
 import type { Message } from "./Chat";
 import { ChatPage } from "./ChatPage";
 import { Layout } from "./Layout";
 import type { PageId } from "./Navbar";
+import { HomePage } from "./components/home/HomePage";
+import { SeoulCctvPage } from "./components/seoul/SeoulCctvPage";
+import { FeatureEngineeringPage } from "./FeatureEngineeringPage";
+import { FeatureWorkPage } from "./FeatureWorkPage";
+import { ModelTrainingPage } from "./ModelTrainingPage";
 import { TitanicPage } from "./TitanicPage";
 import { TrainListPage } from "./TrainListPage";
 
 function App() {
-  const [activePage, setActivePage] = useState<PageId>("chat");
+  const [activePage, setActivePage] = useState<PageId>("home");
   const [searchQuery, setSearchQuery] = useState("");
   const [sessionKey, setSessionKey] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
 
   const userQuestions = messages.filter((message) => message.role === "나");
+
+  function openHome() {
+    setActivePage("home");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function openTitanic() {
     setActivePage("titanic");
@@ -24,6 +35,26 @@ function App() {
 
   function openTrainList() {
     setActivePage("train");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openFeatures() {
+    setActivePage("features");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openFeatureWork() {
+    setActivePage("feature-work");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openModelTraining() {
+    setActivePage("model-training");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openSeoulCctv() {
+    setActivePage("seoul-cctv");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -50,16 +81,30 @@ function App() {
     <Layout
       activePage={activePage}
       userQuestions={userQuestions}
+      onHome={openHome}
       onTitanic={openTitanic}
       onTrainList={openTrainList}
+      onFeatures={openFeatures}
+      onFeatureWork={openFeatureWork}
+      onModelTraining={openModelTraining}
       onNewChat={resetSession}
       onQuickPrompt={handleQuickPrompt}
       onSelectQuestion={handleSelectQuestion}
     >
-      {activePage === "titanic" ? (
+      {activePage === "home" ? (
+        <HomePage onTitanic={openTitanic} onChat={() => setActivePage("chat")} onSeoulCctv={openSeoulCctv} />
+      ) : activePage === "seoul-cctv" ? (
+        <SeoulCctvPage onHome={openHome} />
+      ) : activePage === "titanic" ? (
         <TitanicPage onBackToChat={() => setActivePage("chat")} />
       ) : activePage === "train" ? (
         <TrainListPage />
+      ) : activePage === "features" ? (
+        <FeatureEngineeringPage />
+      ) : activePage === "feature-work" ? (
+        <FeatureWorkPage onOpenFeatureEngineering={openFeatures} />
+      ) : activePage === "model-training" ? (
+        <ModelTrainingPage />
       ) : (
         <ChatPage
           sessionKey={sessionKey}
@@ -74,4 +119,6 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const isAdminPath = window.location.pathname.replace(/\/$/, "") === "/admin";
+
+createRoot(document.getElementById("root")!).render(isAdminPath ? <AdminPage /> : <App />);

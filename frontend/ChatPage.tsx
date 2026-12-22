@@ -14,7 +14,7 @@ type ChatPageProps = {
 
 function SearchIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--tone-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="11" cy="11" r="8" />
       <path d="M21 21l-4.35-4.35" />
     </svg>
@@ -96,9 +96,9 @@ export function ChatPage({
           alignItems: "center",
           gap: 10,
           padding: "8px 16px",
-          border: "1px solid #94a3b8",
+          border: "1px solid var(--tone-400)",
           borderRadius: 999,
-          background: "#ffffff",
+          background: "var(--tone-0)",
           flexShrink: 0,
         }}
       >
@@ -125,7 +125,7 @@ export function ChatPage({
             style={{
               border: "none",
               background: "transparent",
-              color: "#64748b",
+              color: "var(--tone-500)",
               font: "inherit",
               cursor: "pointer",
             }}
