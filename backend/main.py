@@ -52,17 +52,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
     allow_credentials=True,
+    allow_private_network=True,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
-
-
-@app.middleware("http")
-async def allow_private_network(request: Request, call_next):
-    response = await call_next(request)
-    if request.headers.get("access-control-request-private-network") == "true":
-        response.headers["Access-Control-Allow-Private-Network"] = "true"
-    return response
 
 
 resend.api_key = os.getenv("RESEND_API_KEY")

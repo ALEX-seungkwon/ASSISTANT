@@ -206,13 +206,15 @@ def google_callback(
         or os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip()
         or DEFAULT_FRONTEND_URL
     )
+    session_token = _sign_payload(session_payload)
+    redirect_target = f"{frontend_url.rstrip('/')}/#auth_token={session_token}&view=admin"
     print(f"[AUTH] callback redirect -> {frontend_url}", flush=True)
     session_samesite, session_secure = _cookie_policy(request, frontend_url)
-    response = RedirectResponse(url=frontend_url, status_code=302)
+    response = RedirectResponse(url=redirect_target, status_code=302)
     response.delete_cookie(STATE_COOKIE)
     response.set_cookie(
         key=SESSION_COOKIE,
-        value=_sign_payload(session_payload),
+        value=session_token,
         max_age=SESSION_TTL_SECONDS,
         httponly=True,
         samesite=session_samesite,
@@ -221,9 +223,18 @@ def google_callback(
     return response
 
 
+def _extract_session_token(request: Request) -> str | None:
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        bearer = auth_header[7:].strip()
+        if bearer:
+            return bearer
+    return request.cookies.get(SESSION_COOKIE)
+
+
 @router.get("/me")
 def me(request: Request) -> dict[str, object]:
-    token = request.cookies.get(SESSION_COOKIE)
+    token = _extract_session_token(request)
     user = _verify_token(token) if token else None
     if not user:
         raise HTTPException(status_code=401, detail="로그인이 필요합니다.")

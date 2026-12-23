@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AuthUser } from "@/lib/auth";
 import type { Message } from "./Chat";
 import { Navbar } from "./Navbar";
 import type { PageId } from "./Navbar";
@@ -14,14 +15,18 @@ export const PANEL_STYLE = {
 type LayoutProps = {
   children: ReactNode;
   activePage: PageId;
+  user: AuthUser | null;
+  loggingOut: boolean;
   userQuestions: Message[];
   onHome: () => void;
+  onAdmin: () => void;
   onTitanic: () => void;
   onTrainList: () => void;
   onFeatures: () => void;
   onFeatureWork: () => void;
   onModelTraining: () => void;
   onNewChat: () => void;
+  onLogout: () => void;
   onQuickPrompt: (prompt: string) => void;
   onSelectQuestion: (question: string) => void;
 };
@@ -30,14 +35,18 @@ type LayoutProps = {
 export function Layout({
   children,
   activePage,
+  user,
+  loggingOut,
   userQuestions,
   onHome,
+  onAdmin,
   onTitanic,
   onTrainList,
   onFeatures,
   onFeatureWork,
   onModelTraining,
   onNewChat,
+  onLogout,
   onQuickPrompt,
   onSelectQuestion,
 }: LayoutProps) {
@@ -93,13 +102,17 @@ export function Layout({
 
       <Navbar
         activePage={activePage}
+        user={user}
+        loggingOut={loggingOut}
         onHome={onHome}
+        onAdmin={onAdmin}
         onTitanic={onTitanic}
         onTrainList={onTrainList}
         onFeatures={onFeatures}
         onFeatureWork={onFeatureWork}
         onModelTraining={onModelTraining}
         onNewChat={onNewChat}
+        onLogout={onLogout}
       />
 
       <div

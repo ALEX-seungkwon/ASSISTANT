@@ -1,23 +1,13 @@
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { BrainCircuit, FolderUp, House, List, SlidersHorizontal } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-/** 구글 콘솔에 등록된 콜백과 쿠키 주소를 맞추기 위해 127.0.0.1이 아닌 localhost를 쓴다. */
-const AUTH_BASE_URL = "http://localhost:8080/auth";
-const GOOGLE_LOGIN_URL = `${AUTH_BASE_URL}/google/login`;
-const AUTH_ME_URL = `${AUTH_BASE_URL}/me`;
-const AUTH_LOGOUT_URL = `${AUTH_BASE_URL}/logout`;
-
-type AuthUser = {
-  sub: string;
-  email: string;
-  name: string;
-  picture: string;
-};
+import { buildLoginUrl } from "@/lib/auth";
+import type { AuthUser } from "@/lib/auth";
 
 export type PageId =
   | "home"
+  | "admin"
   | "chat"
   | "titanic"
   | "train"
@@ -28,13 +18,17 @@ export type PageId =
 
 type NavbarProps = {
   activePage: PageId;
+  user: AuthUser | null;
+  loggingOut: boolean;
   onHome: () => void;
+  onAdmin: () => void;
   onTitanic: () => void;
   onTrainList: () => void;
   onFeatures: () => void;
   onFeatureWork: () => void;
   onModelTraining: () => void;
   onNewChat: () => void;
+  onLogout: () => void;
 };
 
 function TitanicIcon() {
@@ -80,60 +74,18 @@ function TitanicIcon() {
 /** 모든 페이지 상단에 고정 표시되는 주 내비게이션 바 */
 export function Navbar({
   activePage,
+  user,
+  loggingOut,
   onHome,
+  onAdmin,
   onTitanic,
   onTrainList,
   onFeatures,
   onFeatureWork,
   onModelTraining,
   onNewChat,
+  onLogout,
 }: NavbarProps) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadUser() {
-      try {
-        const response = await fetch(AUTH_ME_URL, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          setUser(null);
-          return;
-        }
-        const data: AuthUser = await response.json();
-        setUser(data);
-      } catch {
-        if (!controller.signal.aborted) {
-          setUser(null);
-        }
-      }
-    }
-
-    void loadUser();
-    return () => controller.abort();
-  }, []);
-
-  async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      const response = await fetch(AUTH_LOGOUT_URL, {
-        method: "POST",
-        credentials: "include",
-      });
-      if (response.ok) {
-        setUser(null);
-      }
-    } catch {
-      // 백엔드 요청 실패 시 임의로 로그아웃 성공 처리하지 않는다.
-    } finally {
-      setLoggingOut(false);
-    }
-  }
-
   const isHome = activePage === "home";
   const isTitanic = activePage === "titanic";
   const isTrainList = activePage === "train";
@@ -306,13 +258,13 @@ export function Navbar({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <AppLauncher onFeatureWork={onFeatureWork} />
+          <AppLauncher onFeatureWork={onFeatureWork} onAdmin={user ? onAdmin : undefined} />
           <ThemeToggle />
           {user ? (
             <button
               type="button"
               disabled={loggingOut}
-              onClick={() => void handleLogout()}
+              onClick={onLogout}
               title={user.email || user.name || "로그아웃"}
               style={{
                 padding: "8px 16px",
@@ -331,11 +283,7 @@ export function Navbar({
           ) : (
             <button
               type="button"
-              onClick={() =>
-                window.location.assign(
-                  `${GOOGLE_LOGIN_URL}?return_to=${encodeURIComponent(window.location.origin)}`,
-                )
-              }
+              onClick={() => window.location.assign(buildLoginUrl())}
               style={{
                 padding: "8px 16px",
                 border: "1px solid var(--tone-700)",

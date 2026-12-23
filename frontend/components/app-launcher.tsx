@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 
 type AppLauncherProps = {
   onFeatureWork: () => void;
+  onAdmin?: () => void;
 };
 
 type LauncherItem = {
@@ -14,9 +15,9 @@ type LauncherItem = {
 };
 
 /** 격자 버튼을 누르면 주요 메뉴를 아이콘으로 보여주는 런처 */
-export function AppLauncher({ onFeatureWork }: AppLauncherProps) {
+export function AppLauncher({ onFeatureWork, onAdmin }: AppLauncherProps) {
   const items: LauncherItem[] = [
-    { label: "로그인", icon: "🔐" },
+    { label: "에이전트 사무실", icon: "🏢", onSelect: onAdmin },
     { label: "피처 작업", icon: "🚢", onSelect: onFeatureWork },
     { label: "재미사주", icon: "☯️" },
   ];

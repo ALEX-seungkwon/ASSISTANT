@@ -1,6 +1,8 @@
 import "./index.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { consumeAuthHash, fetchCurrentUser, logoutUser } from "@/lib/auth";
+import type { AuthUser } from "@/lib/auth";
 import AdminPage from "./app/admin/page";
 import type { Message } from "./Chat";
 import { ChatPage } from "./ChatPage";
@@ -14,17 +16,51 @@ import { ModelTrainingPage } from "./ModelTrainingPage";
 import { TitanicPage } from "./TitanicPage";
 import { TrainListPage } from "./TrainListPage";
 
+function isAdminPath(): boolean {
+  return window.location.pathname.replace(/\/$/, "") === "/admin";
+}
+
 function App() {
-  const [activePage, setActivePage] = useState<PageId>("home");
+  const [activePage, setActivePage] = useState<PageId>(() => (isAdminPath() ? "admin" : "home"));
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sessionKey, setSessionKey] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [queuedPrompt, setQueuedPrompt] = useState<{ id: number; text: string } | null>(null);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    const { view } = consumeAuthHash();
+
+    async function syncAuth() {
+      const loadedUser = await fetchCurrentUser(controller.signal);
+      if (controller.signal.aborted) {
+        return;
+      }
+      setUser(loadedUser);
+      if (loadedUser && view === "admin") {
+        setActivePage("admin");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    void syncAuth();
+    return () => controller.abort();
+  }, []);
+
   const userQuestions = messages.filter((message) => message.role === "나");
 
   function openHome() {
+    if (isAdminPath()) {
+      window.history.replaceState(null, "", "/");
+    }
     setActivePage("home");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openAdmin() {
+    setActivePage("admin");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -66,6 +102,21 @@ function App() {
     setSessionKey((previous) => previous + 1);
   }
 
+  async function handleLogout() {
+    setLoggingOut(true);
+    try {
+      const ok = await logoutUser();
+      if (ok) {
+        setUser(null);
+        if (activePage === "admin") {
+          openHome();
+        }
+      }
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   function handleQuickPrompt(text: string) {
     setActivePage("chat");
     setSearchQuery("");
@@ -77,17 +128,32 @@ function App() {
     setSearchQuery(question);
   }
 
+  if (activePage === "admin") {
+    return (
+      <AdminPage
+        user={user}
+        loggingOut={loggingOut}
+        onHome={openHome}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
   return (
     <Layout
       activePage={activePage}
+      user={user}
+      loggingOut={loggingOut}
       userQuestions={userQuestions}
       onHome={openHome}
+      onAdmin={openAdmin}
       onTitanic={openTitanic}
       onTrainList={openTrainList}
       onFeatures={openFeatures}
       onFeatureWork={openFeatureWork}
       onModelTraining={openModelTraining}
       onNewChat={resetSession}
+      onLogout={() => void handleLogout()}
       onQuickPrompt={handleQuickPrompt}
       onSelectQuestion={handleSelectQuestion}
     >
@@ -119,6 +185,4 @@ function App() {
   );
 }
 
-const isAdminPath = window.location.pathname.replace(/\/$/, "") === "/admin";
-
-createRoot(document.getElementById("root")!).render(isAdminPath ? <AdminPage /> : <App />);
+createRoot(document.getElementById("root")!).render(<App />);

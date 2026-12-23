@@ -1,348 +1,426 @@
 import { useState } from "react";
-import type { LucideIcon } from "lucide-react";
-import {
-  ArrowRight,
-  Brain,
-  ChartLine,
-  CheckCheck,
-  Database,
-  FileText,
-  FlaskConical,
-  GitBranch,
-  House,
-  Inbox,
-  LayoutGrid,
-  Lightbulb,
-  MessageCircle,
-  Monitor,
-  Network,
-  Palette,
-  Rocket,
-  Search,
-  Server,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import type { FormEvent } from "react";
+import { ArrowUpRight, ChevronRight, Mail, Send, X } from "lucide-react";
+import agentOfficeImg from "@/assets/agent-office.jpg";
+import type { AuthUser } from "@/lib/auth";
+import { sendAdminEmail } from "@/lib/auth";
 
-type Department = "기획" | "개발" | "데이터" | "품질" | "운영";
+type OfficeSpotKind = "agent" | "mail" | "board";
 
-type Agent = {
+type OfficeSpot = {
   id: string;
-  name: string;
+  label: string;
   role: string;
-  department: Department;
-  greeting: string;
-  icon: LucideIcon;
-  /** 캐릭터 이미지가 준비되면 경로를 넣는다. 없으면 임시 카드로 보인다. */
-  image?: string;
+  description: string;
+  x: number;
+  y: number;
+  kind: OfficeSpotKind;
 };
 
-const DEPARTMENTS: { id: Department; icon: LucideIcon }[] = [
-  { id: "기획", icon: Lightbulb },
-  { id: "개발", icon: Server },
-  { id: "데이터", icon: Database },
-  { id: "품질", icon: ShieldCheck },
-  { id: "운영", icon: Settings },
-];
-
-const AGENTS: Agent[] = [
+const OFFICE_SPOTS: OfficeSpot[] = [
   {
-    id: "orchestrator",
-    name: "총괄 매니저",
-    role: "요청 분배",
-    department: "기획",
-    greeting: "요청을 맡겨 주세요. 알맞은 에이전트에게 나눠 드릴게요.",
-    icon: Network,
+    id: "producer",
+    label: "프로듀서",
+    role: "총괄 기획 · 일정 조율",
+    description: "에이전트 사무실의 전체 작업 흐름과 우선순위를 총괄합니다.",
+    x: 46.5,
+    y: 34,
+    kind: "agent",
   },
   {
-    id: "planner",
-    name: "기획자",
-    role: "요구사항 정리",
-    department: "기획",
-    greeting: "무엇을 만들지 먼저 정리해 볼까요?",
-    icon: Lightbulb,
+    id: "barista",
+    label: "바리스타",
+    role: "팀 라운지 · 컨디션 관리",
+    description: "에이전트들의 휴식과 아이디어 브레인스토밍을 돕습니다.",
+    x: 33.2,
+    y: 41.2,
+    kind: "agent",
   },
   {
-    id: "backend",
-    name: "백엔드 개발자",
-    role: "FastAPI",
-    department: "개발",
-    greeting: "API와 서비스 로직은 제가 맡을게요.",
-    icon: Server,
+    id: "hobby-photographer",
+    label: "취미 사진작가",
+    role: "레퍼런스 · 이미지 수집",
+    description: "시각 자료와 레퍼런스 이미지를 탐색하고 정리합니다.",
+    x: 39.8,
+    y: 47.5,
+    kind: "agent",
   },
   {
-    id: "frontend",
-    name: "프론트엔드 개발자",
-    role: "React 화면",
-    department: "개발",
-    greeting: "화면에 보이는 건 제가 만듭니다.",
-    icon: Monitor,
+    id: "docent",
+    label: "도슨트",
+    role: "콘텐츠 해설 · 가이드",
+    description: "프로젝트와 결과물을 방문자가 이해하기 쉽게 안내합니다.",
+    x: 16.5,
+    y: 59.5,
+    kind: "agent",
+  },
+  {
+    id: "instructor",
+    label: "정보 강사",
+    role: "기술 브리핑 · 교육",
+    description: "핵심 개념과 분석 결과를 구조화해 설명합니다.",
+    x: 24.8,
+    y: 55.2,
+    kind: "agent",
+  },
+  {
+    id: "judge",
+    label: "심사위원",
+    role: "품질 검토 · 기준 검증",
+    description: "결과물이 품질 기준과 아키텍처 규칙을 충족하는지 검토합니다.",
+    x: 33.5,
+    y: 62.5,
+    kind: "agent",
+  },
+  {
+    id: "film-photographer",
+    label: "필름 사진작가",
+    role: "기록 · 아카이빙",
+    description: "주요 마일스톤과 화면 변화를 기록으로 남깁니다.",
+    x: 38.6,
+    y: 68.5,
+    kind: "agent",
+  },
+  {
+    id: "gamer",
+    label: "게이머",
+    role: "인터랙션 테스트 · QA",
+    description: "사용자 시나리오를 직접 실행하며 동작 오류를 점검합니다.",
+    x: 30.2,
+    y: 76.8,
+    kind: "agent",
+  },
+  {
+    id: "headhunter",
+    label: "헤드헌터",
+    role: "접수 · 에이전트 배정",
+    description: "들어온 요청을 분석해 가장 적합한 에이전트에게 연결합니다.",
+    x: 43,
+    y: 82.2,
+    kind: "agent",
+  },
+  {
+    id: "broker",
+    label: "거래 중개자",
+    role: "외부 연동 · 거래 조율",
+    description: "외부 서비스 및 데이터 교환 요청을 중개합니다.",
+    x: 61.8,
+    y: 43.2,
+    kind: "agent",
+  },
+  {
+    id: "market-board",
+    label: "중고거래 게시판",
+    role: "사내 게시판",
+    description: "팀 내 공유 리소스와 공지 항목을 모아두는 게시판입니다.",
+    x: 72.5,
+    y: 36,
+    kind: "board",
+  },
+  {
+    id: "announcer",
+    label: "아나운서",
+    role: "공지 · 결과 리포트",
+    description: "완료된 작업 결과와 주요 업데이트를 정리해 전달합니다.",
+    x: 66.5,
+    y: 55.2,
+    kind: "agent",
   },
   {
     id: "designer",
-    name: "디자이너",
-    role: "화면 디자인",
-    department: "개발",
-    greeting: "색과 배치를 함께 고민해 봐요.",
-    icon: Palette,
+    label: "디자이너",
+    role: "UI/UX · 비주얼 설계",
+    description: "화면 레이아웃, 컬러 시스템, 아이콘 구성을 담당합니다.",
+    x: 69.2,
+    y: 73.2,
+    kind: "agent",
   },
   {
-    id: "analyst",
-    name: "데이터 분석가",
-    role: "탐색·시각화",
-    department: "데이터",
-    greeting: "데이터에서 이야기를 찾아 드릴게요.",
-    icon: ChartLine,
+    id: "mail-manager",
+    label: "메일관리자",
+    role: "관리자 메일 발송",
+    description: "인증된 관리자 권한으로 백엔드(/send-email)를 통해 메일을 발송합니다.",
+    x: 81.8,
+    y: 65.5,
+    kind: "mail",
   },
   {
-    id: "ml-engineer",
-    name: "ML 엔지니어",
-    role: "모델 학습",
-    department: "데이터",
-    greeting: "모델 학습과 평가를 담당합니다.",
-    icon: Brain,
-  },
-  {
-    id: "researcher",
-    name: "리서처",
-    role: "자료 조사",
-    department: "데이터",
-    greeting: "필요한 자료를 찾아 정리해 둘게요.",
-    icon: Search,
-  },
-  {
-    id: "reviewer",
-    name: "코드 리뷰어",
-    role: "코드 검토",
-    department: "품질",
-    greeting: "변경된 코드를 꼼꼼히 살펴볼게요.",
-    icon: ShieldCheck,
-  },
-  {
-    id: "tester",
-    name: "테스터",
-    role: "동작 확인",
-    department: "품질",
-    greeting: "실제로 잘 돌아가는지 확인합니다.",
-    icon: FlaskConical,
-  },
-  {
-    id: "deployer",
-    name: "배포 담당",
-    role: "빌드·배포",
-    department: "운영",
-    greeting: "검토가 끝난 결과를 내보낼 준비를 할게요.",
-    icon: Rocket,
-  },
-  {
-    id: "writer",
-    name: "문서 작성자",
-    role: "기록·보고",
-    department: "운영",
-    greeting: "작업 내용을 읽기 쉽게 남겨 둘게요.",
-    icon: FileText,
+    id: "mailbox",
+    label: "우체통",
+    role: "메일 발송함",
+    description: "클릭하면 관리자 메일 작성 창이 열립니다.",
+    x: 89.2,
+    y: 60.5,
+    kind: "mail",
   },
 ];
 
-const WORKFLOW: { step: string; title: string; text: string; icon: LucideIcon }[] = [
-  { step: "01", title: "요청 접수", text: "사용자 요청을 총괄 매니저가 받습니다.", icon: Inbox },
-  { step: "02", title: "에이전트 배정", text: "요청을 나눠 부서별 에이전트에게 맡깁니다.", icon: GitBranch },
-  { step: "03", title: "검토 후 전달", text: "품질 부서가 확인한 결과만 전달합니다.", icon: CheckCheck },
-];
+type AdminPageProps = {
+  user?: AuthUser | null;
+  loggingOut?: boolean;
+  onHome?: () => void;
+  onLogout?: () => void;
+};
 
-type Filter = "전체" | Department;
+function SparkleMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"
+        fill="#0f766e"
+      />
+    </svg>
+  );
+}
 
-const GOLD = "text-[#e6b450]";
+export default function AdminPage({ user = null, loggingOut = false, onHome, onLogout }: AdminPageProps) {
+  const [selectedSpot, setSelectedSpot] = useState<OfficeSpot | null>(null);
+  const [mailOpen, setMailOpen] = useState(false);
+  const [recipient, setRecipient] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [mailStatus, setMailStatus] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
-export default function AdminPage() {
-  const [filter, setFilter] = useState<Filter>("전체");
-  const [selectedId, setSelectedId] = useState(AGENTS[0].id);
+  function handleGoHome() {
+    if (onHome) {
+      onHome();
+      return;
+    }
+    window.location.assign("/");
+  }
 
-  const selected = AGENTS.find((agent) => agent.id === selectedId) ?? AGENTS[0];
-  const visibleDepartments = DEPARTMENTS.filter((department) => filter === "전체" || department.id === filter);
+  function handleSpotClick(spot: OfficeSpot) {
+    if (spot.kind === "mail") {
+      setSelectedSpot(spot);
+      setMailStatus(null);
+      setMailOpen(true);
+      return;
+    }
+    setSelectedSpot(spot);
+  }
+
+  async function handleSendMail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSending(true);
+    setMailStatus(null);
+    try {
+      const result = await sendAdminEmail({
+        recipient: recipient.trim(),
+        subject: subject.trim(),
+        body: body.trim(),
+      });
+      setMailStatus({ type: "ok", text: `메일을 발송했습니다. (ID: ${result.id})` });
+      setRecipient("");
+      setSubject("");
+      setBody("");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "메일을 보내지 못했습니다.";
+      setMailStatus({ type: "error", text: message });
+    } finally {
+      setSending(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,#2a2218_0%,#0d0c0a_55%,#070706_100%)] text-neutral-200">
-      <header className="sticky top-0 z-20 border-b border-white/5 bg-black/40 backdrop-blur">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <a href="#office" className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-xl border border-[#e6b450]/40 bg-black">
-              <Sparkles className={cn("size-5", GOLD)} aria-hidden="true" />
+    <div className="min-h-dvh bg-[#f3f2f7] text-slate-900">
+      <header className="mx-auto flex max-w-[1280px] items-center justify-between px-6 pt-4 pb-1">
+        <nav aria-label="경로" className="flex items-center gap-1.5 text-sm text-slate-500">
+          <button
+            type="button"
+            onClick={handleGoHome}
+            className="cursor-pointer rounded px-1 py-0.5 transition-colors hover:bg-slate-200/70 hover:text-slate-900"
+          >
+            홈
+          </button>
+          <ChevronRight className="size-3.5 text-slate-400" aria-hidden="true" />
+          <span className="font-medium text-slate-700">관리자 모드</span>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          {user && (
+            <span className="hidden text-xs text-slate-500 sm:inline">
+              {user.name ? `${user.name} (${user.email})` : user.email}
             </span>
-            <span className="text-lg font-bold text-white">에이전트 오피스</span>
-          </a>
-          <nav aria-label="사무실 메뉴" className="flex flex-wrap items-center gap-6 text-sm">
-            <a href="#workflow" className="hover:text-white">업무 흐름</a>
-            <a href="#agents" className="hover:text-white">에이전트</a>
-            <a
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full bg-[#e6b450] px-4 py-2 font-semibold text-black hover:bg-[#f0c468]"
+          )}
+          {onLogout && user && (
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={onLogout}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
             >
-              <House className="size-4" aria-hidden="true" />
-              메인으로
-            </a>
-          </nav>
+              로그아웃
+            </button>
+          )}
         </div>
       </header>
 
-      <main id="office" className="mx-auto grid max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-6 px-6 py-8 lg:grid-cols-[280px_auto_minmax(0,1fr)]">
-        {/* 선택한 에이전트 */}
-        <aside className="mx-auto flex w-full max-w-xs flex-col gap-4 lg:sticky lg:max-w-none lg:top-24 lg:self-start">
-          <div className="overflow-hidden rounded-2xl border border-[#e6b450]/50 bg-black/60 shadow-[0_0_40px_-12px_#e6b450]">
-            <div className="relative grid aspect-[4/5] place-items-center bg-[radial-gradient(circle_at_50%_40%,#5a4314_0%,#1a1408_60%,#000_100%)]">
-              <AgentFigure agent={selected} large />
-              <MessageCircle className={cn("absolute top-3 right-3 size-8 rounded-full border border-white/20 p-1.5", GOLD)} aria-hidden="true" />
-            </div>
-            <div className="border-t border-[#e6b450]/30 px-4 py-3">
-              <p className={cn("text-xs font-bold tracking-widest", GOLD)}>
-                {selected.department} · {selected.role}
-              </p>
-              <p className="mt-1 text-white">{selected.name}</p>
-            </div>
-          </div>
-          <p aria-live="polite" className="rounded-2xl border border-white/15 bg-white/5 px-4 py-2 text-sm text-neutral-100">
-            “{selected.greeting}”
-          </p>
-        </aside>
-
-        {/* 부서 필터 */}
-        <nav aria-label="부서 필터" className="flex flex-wrap gap-3 lg:flex-col">
-          <FilterButton label="전체" icon={LayoutGrid} active={filter === "전체"} onClick={() => setFilter("전체")} />
-          {DEPARTMENTS.map((department) => (
-            <FilterButton
-              key={department.id}
-              label={department.id}
-              icon={department.icon}
-              active={filter === department.id}
-              onClick={() => setFilter(department.id)}
-            />
-          ))}
-        </nav>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <section id="workflow" className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <h2 className={cn("mb-5 font-bold", GOLD)}>업무 흐름</h2>
-            <ol className="grid gap-4 md:grid-cols-3">
-              {WORKFLOW.map((item, index) => (
-                <li key={item.step} className="relative rounded-xl border border-white/10 bg-black/50 p-5">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-lg bg-[#e6b450]/15">
-                      <item.icon className={cn("size-5", GOLD)} aria-hidden="true" />
-                    </span>
-                    <span className="text-xs text-neutral-400">STEP {item.step}</span>
-                  </div>
-                  <p className="mt-4 font-semibold text-white">{item.title}</p>
-                  <p className="mt-1 text-sm text-neutral-300">{item.text}</p>
-                  {index < WORKFLOW.length - 1 ? (
-                    <ArrowRight
-                      className={cn("absolute top-1/2 -right-3.5 hidden size-5 -translate-y-1/2 md:block", GOLD)}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section id="agents" className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className={cn("font-bold", GOLD)}>에이전트</h2>
-              <span className="flex items-center gap-1.5 text-sm text-neutral-400">
-                <Users className="size-4" aria-hidden="true" />
-                {AGENTS.filter((agent) => filter === "전체" || agent.department === filter).length}명
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-6">
-              {visibleDepartments.map((department) => (
-                <div key={department.id}>
-                  <h3 className="mb-2 text-sm text-neutral-400">{department.id}</h3>
-                  <ul className="flex flex-wrap gap-3">
-                    {AGENTS.filter((agent) => agent.department === department.id).map((agent) => (
-                      <li key={agent.id}>
-                        <AgentCard
-                          agent={agent}
-                          isSelected={agent.id === selected.id}
-                          onSelect={() => setSelectedId(agent.id)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
+      <main className="mx-auto max-w-[1280px] px-6 pt-3 pb-10">
+        <div className="mb-2 flex items-center gap-2">
+          <SparkleMark />
+          <h1 className="text-[22px] font-bold tracking-tight text-slate-900">에이전트 사무실</h1>
         </div>
+
+        <section aria-label="에이전트 사무실 평면도" className="relative mx-auto w-full max-w-[1120px]">
+          <img
+            src={agentOfficeImg}
+            alt="에이전트 사무실 아이소메트릭 픽셀아트 평면도"
+            className="block w-full select-none"
+          />
+
+          {OFFICE_SPOTS.map((spot) => {
+            const isSelected = selectedSpot?.id === spot.id;
+            const isBoard = spot.kind === "board";
+            const isMail = spot.kind === "mail";
+            return (
+              <button
+                key={spot.id}
+                type="button"
+                onClick={() => handleSpotClick(spot)}
+                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                className={[
+                  "absolute -translate-x-1/2 -translate-y-1/2 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-sm transition-all hover:z-20 hover:scale-105 sm:px-2.5 sm:py-1 sm:text-xs",
+                  isBoard
+                    ? "border-slate-200/90 bg-white/95 text-slate-700"
+                    : "border-slate-200/80 bg-white/95 text-slate-800",
+                  isSelected ? "z-20 ring-2 ring-teal-500" : "z-10",
+                ].join(" ")}
+              >
+                {!isBoard && (
+                  <span
+                    className="size-1.5 shrink-0 rounded-full bg-teal-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{spot.label}</span>
+                {isMail && spot.id === "mail-manager" && (
+                  <ArrowUpRight className="size-3 text-slate-500" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </section>
+
+        {selectedSpot && !mailOpen && (
+          <div className="mx-auto mt-4 flex max-w-xl items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="size-2 rounded-full bg-teal-500" aria-hidden="true" />
+                <p className="font-bold text-slate-900">{selectedSpot.label}</p>
+                <span className="text-xs font-medium text-teal-700">{selectedSpot.role}</span>
+              </div>
+              <p className="mt-1.5 text-sm text-slate-600">{selectedSpot.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedSpot(null)}
+              aria-label="닫기"
+              className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
       </main>
-    </div>
-  );
-}
 
-function FilterButton({
-  label,
-  icon: Icon,
-  active,
-  onClick,
-}: {
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-sm transition-colors",
-        active
-          ? "border-[#e6b450] bg-[#e6b450]/15 text-[#f0c468]"
-          : "border-white/15 bg-black/40 text-neutral-200 hover:border-white/40",
+      {mailOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-mail-title"
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Mail className="size-5 text-teal-600" aria-hidden="true" />
+                <h2 id="admin-mail-title" className="text-base font-bold text-slate-900">
+                  메일관리자 · 관리자 메일 발송
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMailOpen(false)}
+                aria-label="창 닫기"
+                className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(event) => void handleSendMail(event)} className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                받는 사람
+                <input
+                  type="email"
+                  required
+                  value={recipient}
+                  onChange={(event) => setRecipient(event.target.value)}
+                  placeholder="example@domain.com"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-teal-600"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                제목
+                <input
+                  type="text"
+                  required
+                  maxLength={200}
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="메일 제목을 입력하세요"
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-teal-600"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                내용
+                <textarea
+                  required
+                  rows={5}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  placeholder="메일 내용을 입력하세요"
+                  className="resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900 outline-none focus:border-teal-600"
+                />
+              </label>
+
+              {mailStatus && (
+                <p
+                  role="status"
+                  className={
+                    mailStatus.type === "ok"
+                      ? "rounded-lg bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800"
+                      : "rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+                  }
+                >
+                  {mailStatus.text}
+                </p>
+              )}
+
+              <div className="mt-1 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMailOpen(false)}
+                  className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  취소
+                </button>
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Send className="size-3.5" aria-hidden="true" />
+                  {sending ? "발송 중..." : "발송"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
-    >
-      <Icon className="size-4" aria-hidden="true" />
-      {label}
-    </button>
-  );
-}
-
-function AgentFigure({ agent, large = false }: { agent: Agent; large?: boolean }) {
-  if (agent.image) {
-    return <img src={agent.image} alt={agent.name} className="absolute inset-0 size-full object-cover" />;
-  }
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <agent.icon
-        className={cn(large ? "size-24" : "size-10", GOLD, "drop-shadow-[0_0_12px_#e6b450]")}
-        strokeWidth={1.25}
-        aria-hidden="true"
-      />
-      <span className={cn("text-neutral-400", large ? "text-xs" : "text-[11px]")}>이미지 준비 중</span>
     </div>
-  );
-}
-
-function AgentCard({ agent, isSelected, onSelect }: { agent: Agent; isSelected: boolean; onSelect: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={isSelected}
-      className={cn(
-        "w-32 overflow-hidden rounded-xl sm:w-36 border bg-black/60 text-left transition-all hover:-translate-y-0.5",
-        isSelected ? "border-[#e6b450] shadow-[0_0_20px_-6px_#e6b450]" : "border-white/15 hover:border-white/40",
-      )}
-    >
-      <div className="relative grid aspect-[4/5] place-items-center bg-[linear-gradient(160deg,#2b2418,#0e0c09)]">
-        <AgentFigure agent={agent} />
-      </div>
-      <div className="px-3 py-2">
-        <p className={cn("text-sm font-semibold", GOLD)}>{agent.name}</p>
-        <p className="text-xs text-neutral-300">{agent.role}</p>
-      </div>
-    </button>
   );
 }
