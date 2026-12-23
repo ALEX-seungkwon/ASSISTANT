@@ -29,7 +29,6 @@ ALLOWED_RETURN_ORIGINS = {
 }
 
 STATE_COOKIE = "oauth_state"
-RETURN_TO_COOKIE = "oauth_return_to"
 SESSION_COOKIE = "session"
 STATE_TTL_SECONDS = 600
 SESSION_TTL_SECONDS = 86400
@@ -114,7 +113,16 @@ def _cookie_policy(request: Request, target_origin: str | None) -> tuple[str, bo
 @router.get("/google/login")
 def google_login(request: Request, return_to: str | None = None) -> RedirectResponse:
     client_id, _, redirect_uri = _google_config()
-    state = secrets.token_urlsafe(32)
+    nonce = secrets.token_urlsafe(24)
+    return_origin = _allowed_return_origin(return_to) or _allowed_return_origin(request.headers.get("referer"))
+    state = _sign_payload(
+        {
+            "nonce": nonce,
+            "return_to": return_origin or "",
+            "exp": int(time.time()) + STATE_TTL_SECONDS,
+        }
+    )
+    print(f"[AUTH] login return_to={return_to!r} -> resolved={return_origin!r}", flush=True)
     params = urlencode(
         {
             "client_id": client_id,
@@ -126,25 +134,14 @@ def google_login(request: Request, return_to: str | None = None) -> RedirectResp
         }
     )
     response = RedirectResponse(url=f"{GOOGLE_AUTH_URL}?{params}", status_code=302)
-    secure = _is_secure_request(request)
     response.set_cookie(
         key=STATE_COOKIE,
-        value=state,
+        value=nonce,
         max_age=STATE_TTL_SECONDS,
         httponly=True,
         samesite="lax",
-        secure=secure,
+        secure=_is_secure_request(request),
     )
-    return_origin = _allowed_return_origin(return_to) or _allowed_return_origin(request.headers.get("referer"))
-    if return_origin:
-        response.set_cookie(
-            key=RETURN_TO_COOKIE,
-            value=return_origin,
-            max_age=STATE_TTL_SECONDS,
-            httponly=True,
-            samesite="lax",
-            secure=secure,
-        )
     return response
 
 
@@ -157,8 +154,15 @@ def google_callback(
 ) -> RedirectResponse:
     if error:
         raise HTTPException(status_code=400, detail=f"Google 로그인이 취소되었거나 실패했습니다: {error}")
-    expected_state = request.cookies.get(STATE_COOKIE)
-    if not code or not state or not expected_state or not hmac.compare_digest(state, expected_state):
+    expected_nonce = request.cookies.get(STATE_COOKIE)
+    state_data = _verify_token(state) if state else None
+    state_nonce = state_data.get("nonce") if isinstance(state_data, dict) else None
+    if (
+        not code
+        or not isinstance(state_nonce, str)
+        or not expected_nonce
+        or not hmac.compare_digest(state_nonce, expected_nonce)
+    ):
         raise HTTPException(status_code=400, detail="유효하지 않은 OAuth state 또는 인증 코드입니다.")
 
     client_id, client_secret, redirect_uri = _google_config()
@@ -196,15 +200,16 @@ def google_callback(
         "picture": userinfo.get("picture", ""),
         "exp": int(time.time()) + SESSION_TTL_SECONDS,
     }
+    raw_return_to = state_data.get("return_to") if isinstance(state_data, dict) else None
     frontend_url = (
-        _allowed_return_origin(request.cookies.get(RETURN_TO_COOKIE))
+        _allowed_return_origin(raw_return_to if isinstance(raw_return_to, str) else None)
         or os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip()
         or DEFAULT_FRONTEND_URL
     )
+    print(f"[AUTH] callback redirect -> {frontend_url}", flush=True)
     session_samesite, session_secure = _cookie_policy(request, frontend_url)
     response = RedirectResponse(url=frontend_url, status_code=302)
     response.delete_cookie(STATE_COOKIE)
-    response.delete_cookie(RETURN_TO_COOKIE)
     response.set_cookie(
         key=SESSION_COOKIE,
         value=_sign_payload(session_payload),
