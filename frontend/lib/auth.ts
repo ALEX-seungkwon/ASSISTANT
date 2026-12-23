@@ -1,6 +1,7 @@
 /** 백엔드(FastAPI) 인증 및 관리자 API 호출 유틸리티. */
 
-export const API_BASE_URL = "http://localhost:8080";
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim().replace(/\/$/, "");
+export const API_BASE_URL = configuredApiUrl || "http://localhost:8080";
 export const AUTH_BASE_URL = `${API_BASE_URL}/auth`;
 export const GOOGLE_LOGIN_URL = `${AUTH_BASE_URL}/google/login`;
 export const AUTH_ME_URL = `${AUTH_BASE_URL}/me`;
@@ -20,6 +21,59 @@ export type HashAuthResult = {
   token: string | null;
   view: string | null;
 };
+
+function decodeBase64Url(input: string): string {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(input.length / 4) * 4, "=");
+  const binary = window.atob(padded);
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * 백엔드 콜백이 발급한 토큰의 페이로드(만료 시간 포함)를 읽는다.
+ * HTTPS 배포 도메인에서 브라우저가 http://localhost:8080 fetch를 차단(LNA/Mixed Content)할 때만
+ * 백엔드 리다이렉트로 전달된 미완료 세션을 유지하는 폴백으로 사용한다.
+ */
+function parseLocalTokenPayload(token: string | null): AuthUser | null {
+  if (!token || !token.includes(".")) {
+    return null;
+  }
+  const [encoded] = token.split(".");
+  if (!encoded) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(decodeBase64Url(encoded)) as {
+      sub?: unknown;
+      email?: unknown;
+      name?: unknown;
+      picture?: unknown;
+      exp?: unknown;
+    };
+    if (typeof parsed.exp === "number" && Date.now() / 1000 > parsed.exp) {
+      setStoredAuthToken(null);
+      return null;
+    }
+    if (typeof parsed.email !== "string" && typeof parsed.sub !== "string") {
+      return null;
+    }
+    return {
+      sub: typeof parsed.sub === "string" ? parsed.sub : "",
+      email: typeof parsed.email === "string" ? parsed.email : "",
+      name: typeof parsed.name === "string" ? parsed.name : "",
+      picture: typeof parsed.picture === "string" ? parsed.picture : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isHttpsToLocalBackend(): boolean {
+  return (
+    window.location.protocol === "https:" &&
+    (API_BASE_URL.startsWith("http://localhost") || API_BASE_URL.startsWith("http://127.0.0.1"))
+  );
+}
 
 export function getStoredAuthToken(): string | null {
   try {
@@ -88,6 +142,14 @@ export async function fetchCurrentUser(signal?: AbortSignal): Promise<AuthUser |
     const data: AuthUser = await response.json();
     return data;
   } catch {
+    if (signal?.aborted) {
+      return null;
+    }
+    // HTTPS 배포 도메인(alexseungkwon.cloud)에서 Chrome이 http://localhost:8080 fetch를
+    // Local Network Access 정책으로 차단한 경우에만, 백엔드 콜백이 발급한 유효 토큰을 사용한다.
+    if (isHttpsToLocalBackend()) {
+      return parseLocalTokenPayload(getStoredAuthToken());
+    }
     return null;
   }
 }
@@ -105,6 +167,13 @@ export async function logoutUser(): Promise<boolean> {
     }
     return false;
   } catch {
+    if (isHttpsToLocalBackend()) {
+      setStoredAuthToken(null);
+      window.location.assign(
+        `${AUTH_LOGOUT_URL}?return_to=${encodeURIComponent(window.location.origin)}`,
+      );
+      return true;
+    }
     return false;
   }
 }

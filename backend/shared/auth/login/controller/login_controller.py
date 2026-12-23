@@ -258,3 +258,23 @@ def logout(request: Request) -> JSONResponse:
         secure=secure,
     )
     return response
+
+
+@router.get("/logout")
+def logout_redirect(request: Request, return_to: str | None = None) -> RedirectResponse:
+    frontend_url = (
+        _allowed_return_origin(return_to)
+        or _allowed_return_origin(request.headers.get("referer"))
+        or os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip()
+        or DEFAULT_FRONTEND_URL
+    )
+    samesite, secure = _cookie_policy(request, frontend_url)
+    response = RedirectResponse(url=frontend_url, status_code=302)
+    response.delete_cookie(
+        key=SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        samesite=samesite,
+        secure=secure,
+    )
+    return response
