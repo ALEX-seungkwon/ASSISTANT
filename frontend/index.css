@@ -155,3 +155,16 @@
     @apply font-sans;
     }
 }
+/* 작업장으로 입장하는 개발자 캐릭터의 걸음 */
+.workshop-walk {
+    animation: workshop-walk 0.32s steps(2, jump-none) infinite alternate;
+}
+
+@keyframes workshop-walk {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-4px);
+    }
+}

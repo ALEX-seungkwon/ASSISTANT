@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowUpRight, ChevronRight, Mail, Send, X } from "lucide-react";
 import agentOfficeImg from "@/assets/agent-office.jpg";
+import { SofaDeveloper } from "@/components/admin/SofaDeveloper";
+import { WorkshopPage } from "@/components/admin/WorkshopPage";
 import type { AuthUser } from "@/lib/auth";
 import { sendAdminEmail } from "@/lib/auth";
 
-type OfficeSpotKind = "agent" | "mail" | "board";
+type OfficeSpotKind = "agent" | "mail" | "board" | "workshop";
 
 type OfficeSpot = {
   id: string;
@@ -136,6 +138,15 @@ const OFFICE_SPOTS: OfficeSpot[] = [
     kind: "agent",
   },
   {
+    id: "developer",
+    label: "개발자",
+    role: "코딩 · 기능 구현",
+    description: "소파에서 노트북으로 코딩하고 있어요. 작업장으로 이동할까요?",
+    x: 58,
+    y: 79.4,
+    kind: "workshop",
+  },
+  {
     id: "mail-manager",
     label: "메일관리자",
     role: "관리자 메일 발송",
@@ -175,6 +186,7 @@ function SparkleMark() {
 
 export default function AdminPage({ user = null, loggingOut = false, onHome, onLogout }: AdminPageProps) {
   const [selectedSpot, setSelectedSpot] = useState<OfficeSpot | null>(null);
+  const [inWorkshop, setInWorkshop] = useState(false);
   const [mailOpen, setMailOpen] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [subject, setSubject] = useState("");
@@ -199,6 +211,14 @@ export default function AdminPage({ user = null, loggingOut = false, onHome, onL
     }
     setSelectedSpot(spot);
   }
+
+  function enterWorkshop() {
+    setSelectedSpot(null);
+    setInWorkshop(true);
+    window.scrollTo({ top: 0 });
+  }
+
+  const developerSpot = OFFICE_SPOTS.find((spot) => spot.kind === "workshop");
 
   async function handleSendMail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -234,7 +254,21 @@ export default function AdminPage({ user = null, loggingOut = false, onHome, onL
             홈
           </button>
           <ChevronRight className="size-3.5 text-slate-400" aria-hidden="true" />
-          <span className="font-medium text-slate-700">관리자 모드</span>
+          {inWorkshop ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setInWorkshop(false)}
+                className="cursor-pointer rounded px-1 py-0.5 transition-colors hover:bg-slate-200/70 hover:text-slate-900"
+              >
+                관리자 모드
+              </button>
+              <ChevronRight className="size-3.5 text-slate-400" aria-hidden="true" />
+              <span className="font-medium text-slate-700">작업장</span>
+            </>
+          ) : (
+            <span className="font-medium text-slate-700">관리자 모드</span>
+          )}
         </nav>
 
         <div className="flex items-center gap-3">
@@ -257,70 +291,121 @@ export default function AdminPage({ user = null, loggingOut = false, onHome, onL
       </header>
 
       <main className="mx-auto max-w-[1280px] px-6 pt-3 pb-10">
-        <div className="mb-2 flex items-center gap-2">
-          <SparkleMark />
-          <h1 className="text-[22px] font-bold tracking-tight text-slate-900">에이전트 사무실</h1>
-        </div>
+        {inWorkshop ? (
+          <WorkshopPage onBack={() => setInWorkshop(false)} />
+        ) : (
+          <>
+            <div className="mb-2 flex items-center gap-2">
+              <SparkleMark />
+              <h1 className="text-[22px] font-bold tracking-tight text-slate-900">에이전트 사무실</h1>
+            </div>
 
-        <section aria-label="에이전트 사무실 평면도" className="relative mx-auto w-full max-w-[1120px]">
-          <img
-            src={agentOfficeImg}
-            alt="에이전트 사무실 아이소메트릭 픽셀아트 평면도"
-            className="block w-full select-none"
-          />
+            <section aria-label="에이전트 사무실 평면도" className="relative mx-auto w-full max-w-[1120px]">
+              <img
+                src={agentOfficeImg}
+                alt="에이전트 사무실 아이소메트릭 픽셀아트 평면도"
+                className="block w-full select-none"
+              />
 
-          {OFFICE_SPOTS.map((spot) => {
-            const isSelected = selectedSpot?.id === spot.id;
-            const isBoard = spot.kind === "board";
-            const isMail = spot.kind === "mail";
-            return (
-              <button
-                key={spot.id}
-                type="button"
-                onClick={() => handleSpotClick(spot)}
-                style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-                className={[
-                  "absolute -translate-x-1/2 -translate-y-1/2 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-sm transition-all hover:z-20 hover:scale-105 sm:px-2.5 sm:py-1 sm:text-xs",
-                  isBoard
-                    ? "border-slate-200/90 bg-white/95 text-slate-700"
-                    : "border-slate-200/80 bg-white/95 text-slate-800",
-                  isSelected ? "z-20 ring-2 ring-teal-500" : "z-10",
-                ].join(" ")}
-              >
-                {!isBoard && (
+              {developerSpot && (
+                <button
+                  type="button"
+                  onClick={() => handleSpotClick(developerSpot)}
+                  aria-label="소파에서 코딩하는 개발자"
+                  aria-expanded={selectedSpot?.id === developerSpot.id}
+                  className="absolute top-[67.24%] left-[57.04%] w-[3.47%] cursor-pointer transition-[filter] hover:brightness-110"
+                >
+                  <SofaDeveloper />
+                </button>
+              )}
+
+              {OFFICE_SPOTS.map((spot) => {
+                const isSelected = selectedSpot?.id === spot.id;
+                const isBoard = spot.kind === "board";
+                const isMail = spot.kind === "mail";
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    onClick={() => handleSpotClick(spot)}
+                    style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+                    className={[
+                      "absolute -translate-x-1/2 -translate-y-1/2 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold shadow-sm transition-all hover:z-20 hover:scale-105 sm:px-2.5 sm:py-1 sm:text-xs",
+                      isBoard
+                        ? "border-slate-200/90 bg-white/95 text-slate-700"
+                        : "border-slate-200/80 bg-white/95 text-slate-800",
+                      isSelected ? "z-20 ring-2 ring-teal-500" : "z-10",
+                    ].join(" ")}
+                  >
+                    {!isBoard && (
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-teal-400"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{spot.label}</span>
+                    {isMail && spot.id === "mail-manager" && (
+                      <ArrowUpRight className="size-3 text-slate-500" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+
+              {selectedSpot?.kind === "workshop" && (
+                <div
+                  role="dialog"
+                  aria-label="개발자 말풍선"
+                  className="absolute bottom-[34.5%] left-[58.8%] z-30 w-60 -translate-x-1/2 rounded-2xl border-2 border-slate-800 bg-white px-4 py-3 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSpot(null)}
+                    aria-label="말풍선 닫기"
+                    className="absolute top-2 right-2 cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                  <p className="text-sm font-bold text-slate-900">{selectedSpot.label}</p>
+                  <p className="text-xs font-medium text-teal-700">{selectedSpot.role}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed break-keep text-slate-600">{selectedSpot.description}</p>
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={enterWorkshop}
+                    className="mt-2.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+                  >
+                    작업장으로 이동
+                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  </button>
                   <span
-                    className="size-1.5 shrink-0 rounded-full bg-teal-400"
+                    className="absolute -bottom-[9px] left-1/2 size-4 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-slate-800 bg-white"
                     aria-hidden="true"
                   />
-                )}
-                <span>{spot.label}</span>
-                {isMail && spot.id === "mail-manager" && (
-                  <ArrowUpRight className="size-3 text-slate-500" aria-hidden="true" />
-                )}
-              </button>
-            );
-          })}
-        </section>
+                </div>
+              )}
+            </section>
 
-        {selectedSpot && !mailOpen && (
-          <div className="mx-auto mt-4 flex max-w-xl items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="size-2 rounded-full bg-teal-500" aria-hidden="true" />
-                <p className="font-bold text-slate-900">{selectedSpot.label}</p>
-                <span className="text-xs font-medium text-teal-700">{selectedSpot.role}</span>
+            {selectedSpot && selectedSpot.kind !== "workshop" && !mailOpen && (
+              <div className="mx-auto mt-4 flex max-w-xl items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="size-2 rounded-full bg-teal-500" aria-hidden="true" />
+                    <p className="font-bold text-slate-900">{selectedSpot.label}</p>
+                    <span className="text-xs font-medium text-teal-700">{selectedSpot.role}</span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-slate-600">{selectedSpot.description}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSpot(null)}
+                  aria-label="닫기"
+                  className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="size-4" />
+                </button>
               </div>
-              <p className="mt-1.5 text-sm text-slate-600">{selectedSpot.description}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedSpot(null)}
-              aria-label="닫기"
-              className="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
+            )}
+          </>
         )}
       </main>
 
